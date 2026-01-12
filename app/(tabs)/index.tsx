@@ -1,98 +1,136 @@
-import { Image } from 'expo-image';
-import { Platform, StyleSheet } from 'react-native';
+import { supabase } from '@/lib/supabase'
+import { Session } from '@supabase/supabase-js'
+import { useEffect, useState } from 'react'
+import { SafeAreaView, ScrollView, StatusBar, StyleSheet, View } from 'react-native'
+import 'react-native-url-polyfill/auto'
 
-import { HelloWave } from '@/components/hello-wave';
-import ParallaxScrollView from '@/components/parallax-scroll-view';
-import { ThemedText } from '@/components/themed-text';
-import { ThemedView } from '@/components/themed-view';
-import { Link } from 'expo-router';
+import { AfterEvent } from '@/components/AfterEvent'
+import { BeforeAction } from '@/components/BeforeAction'
+import { SleepMap } from '@/components/SleepMap'
+import { Timeline, TimelineEvent } from '@/components/Timeline'
+import { WakeDashboard } from '@/components/WakeDashboard'
+import { AttentionState, Trigger, WakeHome } from '@/components/WakeHome'
+import { analytics } from '@/lib/helper'
 
-export default function HomeScreen() {
-  return (
-    <ParallaxScrollView
-      headerBackgroundColor={{ light: '#A1CEDC', dark: '#1D3D47' }}
-      headerImage={
-        <Image
-          source={require('@/assets/images/partial-react-logo.png')}
-          style={styles.reactLogo}
-        />
-      }>
-      <ThemedView style={styles.titleContainer}>
-        <ThemedText type="title">Welcome!</ThemedText>
-        <HelloWave />
-      </ThemedView>
-      <ThemedView style={styles.stepContainer}>
-        <ThemedText type="subtitle">Step 1: Try it</ThemedText>
-        <ThemedText>
-          Edit <ThemedText type="defaultSemiBold">app/(tabs)/index.tsx</ThemedText> to see changes.
-          Press{' '}
-          <ThemedText type="defaultSemiBold">
-            {Platform.select({
-              ios: 'cmd + d',
-              android: 'cmd + m',
-              web: 'F12',
-            })}
-          </ThemedText>{' '}
-          to open developer tools.
-        </ThemedText>
-      </ThemedView>
-      <ThemedView style={styles.stepContainer}>
-        <Link href="/modal">
-          <Link.Trigger>
-            <ThemedText type="subtitle">Step 2: Explore</ThemedText>
-          </Link.Trigger>
-          <Link.Preview />
-          <Link.Menu>
-            <Link.MenuAction title="Action" icon="cube" onPress={() => alert('Action pressed')} />
-            <Link.MenuAction
-              title="Share"
-              icon="square.and.arrow.up"
-              onPress={() => alert('Share pressed')}
-            />
-            <Link.Menu title="More" icon="ellipsis">
-              <Link.MenuAction
-                title="Delete"
-                icon="trash"
-                destructive
-                onPress={() => alert('Delete pressed')}
-              />
-            </Link.Menu>
-          </Link.Menu>
-        </Link>
+export default function App() {
+  const [session, setSession] = useState<Session | null>(null)
+  console.log('SESSION', session)
+  // App State
+  const [currentState, setCurrentState] = useState<AttentionState | undefined>(undefined);
+  const [lastWakeUpTime, setLastWakeUpTime] = useState<string | undefined>(undefined);
+  const [wakeUpsToday, setWakeUpsToday] = useState(0);
+  const [events, setEvents] = useState<TimelineEvent[]>([]);
+  const [note, setNote] = useState<string | undefined>("");
 
-        <ThemedText>
-          {`Tap the Explore tab to learn more about what's included in this starter app.`}
-        </ThemedText>
-      </ThemedView>
-      <ThemedView style={styles.stepContainer}>
-        <ThemedText type="subtitle">Step 3: Get a fresh start</ThemedText>
-        <ThemedText>
-          {`When you're ready, run `}
-          <ThemedText type="defaultSemiBold">npm run reset-project</ThemedText> to get a fresh{' '}
-          <ThemedText type="defaultSemiBold">app</ThemedText> directory. This will move the current{' '}
-          <ThemedText type="defaultSemiBold">app</ThemedText> to{' '}
-          <ThemedText type="defaultSemiBold">app-example</ThemedText>.
-        </ThemedText>
-      </ThemedView>
-    </ParallaxScrollView>
-  );
+  useEffect(() => {
+    supabase.auth.getSession().then(({ data: { session } }) => {
+      setSession(session)
+    })
+
+    supabase.auth.onAuthStateChange((_event, session) => {
+      setSession(session)
+    })
+
+    const init = async () => {
+      const { dayEvents, todaysWakeups } = await analytics();
+      // Initial mock data
+      setEvents(dayEvents);
+      setWakeUpsToday(todaysWakeups);
+      setCurrentState('CENTER');
+      setLastWakeUpTime('2m ago');
+    };
+
+    init();
+  }, [])
+
+  const handleStateSelect = async (newState: AttentionState, trigger?: Trigger, note?: string) => {
+    const now = new Date();
+    const timeString = `${now.getHours().toString().padStart(2, '0')}:${now.getMinutes().toString().padStart(2, '0')}`;
+
+    // Check for "Wake Up" condition (Inner/Outer -> Center)
+    if (newState === 'CENTER' && (currentState === 'INNER' || currentState === 'OUTER')) {
+      setWakeUpsToday(prev => prev + 1);
+    }
+
+    setCurrentState(newState);
+    setLastWakeUpTime('Just now');
+
+    const newEvent: TimelineEvent = {
+      user_id: Date.now().toString(),
+      timestamp: timeString,
+      state: newState,
+      trigger: trigger,
+      note: note
+    };
+
+    setEvents(prev => [newEvent, ...prev]);
+
+    const { data, error } = await supabase
+      .from('attention_events')
+      .insert([
+        { user_id: session?.user.id, state: newState, trigger: trigger, note: note },
+      ])
+      .select()
+
+  };
+
+  const handleBeforeAction = () => {
+    handleStateSelect('CENTER', 'before_action', note);
+    // In a real app, this might log "trigger: before_action" specifically
+  };
+
+  const handleAfterEvent = () => {
+    handleStateSelect('CENTER', 'after_event', note);
+    // For prototype, just toggle a simple state, or we could open a picker modal.
+    // Spec says: "Tap -> app opens state picker". 
+    // For this single-screen demo, we'll just log it as an interaction for now 
+    // or arguably do nothing until the user picks from the main buttons. 
+    // Let's assume it brings attention to the main picker.
+    console.log('Open picker requested');
+  };
+
+  if (session && session.access_token) {
+    return (
+      <SafeAreaView style={styles.container}>
+        <StatusBar barStyle="light-content" />
+        <ScrollView contentContainerStyle={styles.scrollContent}>
+          <WakeHome
+            onStateSelect={handleStateSelect}
+            lastState={currentState}
+            lastWakeUpTime={lastWakeUpTime}
+            wakeUpsToday={wakeUpsToday}
+          />
+
+          <View style={styles.floatingRow}>
+            <BeforeAction onPress={handleBeforeAction} note={note} setNote={(n: string) => setNote(n)} />
+            <AfterEvent onPress={handleAfterEvent} />
+          </View>
+
+          <Timeline events={events} />
+
+          <WakeDashboard wakeUpsToday={wakeUpsToday} />
+
+          <SleepMap />
+
+          <View style={{ height: 40 }} />
+        </ScrollView>
+      </SafeAreaView>
+    )
+  }
 }
 
 const styles = StyleSheet.create({
-  titleContainer: {
+  container: {
+    flex: 1,
+    backgroundColor: '#000',
+  },
+  scrollContent: {
+    paddingBottom: 40,
+  },
+  floatingRow: {
     flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-  },
-  stepContainer: {
-    gap: 8,
-    marginBottom: 8,
-  },
-  reactLogo: {
-    height: 178,
-    width: 290,
-    bottom: 0,
-    left: 0,
-    position: 'absolute',
+    justifyContent: 'space-around',
+    marginVertical: 20,
+    paddingHorizontal: 40,
   },
 });
