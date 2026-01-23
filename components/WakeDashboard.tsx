@@ -17,7 +17,7 @@ export function WakeDashboard({ wakeUpsToday }: WakeDashboardProps) {
             <Text style={styles.header}>TODAY</Text>
             <Text style={styles.mainStat}>Wake-ups: {wakeUpsToday}</Text>
 
-            <View style={styles.statsGrid}>
+            {/* <View style={styles.statsGrid}>
                 <View style={styles.statBox}>
                     <Text style={styles.label}>Sleep time</Text>
                     <Text style={styles.value}>{sleepTime}</Text>
@@ -34,7 +34,7 @@ export function WakeDashboard({ wakeUpsToday }: WakeDashboardProps) {
                     <Text style={styles.label}>Fastest recovery</Text>
                     <Text style={styles.value}>{fastestRecovery}</Text>
                 </View>
-            </View>
+            </View> */}
         </View>
     );
 }

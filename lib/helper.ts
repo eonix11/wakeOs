@@ -28,7 +28,6 @@ export async function analytics(): Promise<any> {
 
     const wakeUps = calculateWakeUps(attention_events)
 
-
     return {
         dayEvents: attention_events,
         todaysWakeups: wakeUps
@@ -61,6 +60,25 @@ function calculateWakeUps(events: TimelineEvent[]): number {
     return wakeUps;
 }
 
-function calculateSleepTimeAndWakeTime() {
+// function calculateSleepTimeAndWakeTime() {
 
+// }
+
+export function timeAgo(timestamp: string) {
+    const now = Date.now()
+    const then = new Date(timestamp).getTime()
+
+    const diffSeconds = Math.floor((now - then) / 1000)
+
+    if (diffSeconds < 10) return "just now"
+    if (diffSeconds < 60) return `${diffSeconds}s ago`
+
+    const diffMinutes = Math.floor(diffSeconds / 60)
+    if (diffMinutes < 60) return `${diffMinutes}m ago`
+
+    const diffHours = Math.floor(diffMinutes / 60)
+    if (diffHours < 24) return `${diffHours}h ago`
+
+    const diffDays = Math.floor(diffHours / 24)
+    return `${diffDays}d ago`
 }

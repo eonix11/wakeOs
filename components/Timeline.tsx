@@ -15,6 +15,7 @@ interface TimelineProps {
 }
 
 export function Timeline({ events }: TimelineProps) {
+    console.log(events, "EVENTS")
     return (
         <View style={styles.container}>
             <Text style={styles.header}>The Movie of Your Day</Text>
@@ -32,6 +33,7 @@ export function Timeline({ events }: TimelineProps) {
                                 event.state === 'OUTER' ? '👀 OUTER' : '🧭 CENTER'}
                         </Text>
                         <Text style={styles.text} numberOfLines={1}>{event.trigger || '---'}</Text>
+                        <Text style={styles.text} numberOfLines={1}>{event.note || '---'}</Text>
                     </View>
                 ))}
             </ScrollView>

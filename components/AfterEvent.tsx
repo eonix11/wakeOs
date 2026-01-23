@@ -1,18 +1,33 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import InputModal from './InputModal';
 
 interface AfterEventProps {
     onPress: () => void;
+    note?: string;
+    setNote?: (n: string) => void;
 }
 
-export function AfterEvent({ onPress }: AfterEventProps) {
+export function AfterEvent({ onPress, note, setNote }: AfterEventProps) {
+    const [modalVisible, setModalVisible] = useState(false);
     return (
-        <TouchableOpacity style={styles.container} onPress={onPress}>
-            <View style={styles.circle}>
-                <View style={styles.innerCircle} />
-            </View>
-            <Text style={styles.label}>Something happened</Text>
-        </TouchableOpacity>
+        <View>
+            <InputModal
+                modalVisible={modalVisible}
+                setModalVisible={setModalVisible}
+                note={note}
+                setNote={setNote}
+                onPress={onPress}
+            />
+            <TouchableOpacity style={styles.container} onPress={() => {
+                setModalVisible(true)
+            }}>
+                <View style={styles.circle}>
+                    <View style={styles.innerCircle} />
+                </View>
+                <Text style={styles.label}>Something happened</Text>
+            </TouchableOpacity>
+        </View>
     );
 }
 

@@ -1,5 +1,5 @@
 import React, { useState } from 'react'
-import { Alert, Button, StyleSheet, TextInput, View } from 'react-native'
+import { Alert, Pressable, StyleSheet, Text, TextInput, View } from 'react-native'
 import { supabase } from '../lib/supabase'
 
 export default function Auth() {
@@ -9,86 +9,138 @@ export default function Auth() {
 
     async function signInWithEmail() {
         setLoading(true)
-        const { error } = await supabase.auth.signInWithPassword({
-            email: email,
-            password: password,
-        })
-
+        const { error } = await supabase.auth.signInWithPassword({ email, password })
         if (error) Alert.alert(error.message)
         setLoading(false)
     }
 
     async function signUpWithEmail() {
         setLoading(true)
-        const {
-            data: { session },
-            error,
-        } = await supabase.auth.signUp({
-            email: email,
-            password: password,
-        })
-
+        const { data: { session }, error } = await supabase.auth.signUp({ email, password })
         if (error) Alert.alert(error.message)
-        if (!session) Alert.alert('Please check your inbox for email verification!')
+        if (!session) Alert.alert('Check your inbox for email verification')
         setLoading(false)
     }
 
     return (
         <View style={styles.container}>
-            <View style={[styles.verticallySpaced, styles.mt20]}>
+            <Text style={styles.title}>Welcome back</Text>
+            <Text style={styles.subtitle}>Sign in to continue</Text>
+
+            <View style={styles.field}>
                 <TextInput
                     style={styles.input}
-                    onChangeText={setEmail}
+                    placeholder="Email"
+                    placeholderTextColor="#777"
+                    keyboardType="email-address"
+                    autoCapitalize="none"
+                    autoCorrect={false}
                     value={email}
-                    placeholder="Enter your email address"
-                    keyboardType="email-address" // Shows the "@" symbol on the keyboard
-                    autoCapitalize="none"        // Prevents auto-capitalization
-                    autoCorrect={false}          // Disables auto-correction
-                    textContentType="emailAddress" // iOS autofill hint
-                    autoComplete="email"         // Android autofill hint
+                    onChangeText={setEmail}
                 />
             </View>
-            <View style={styles.verticallySpaced}>
+
+            <View style={styles.field}>
                 <TextInput
                     style={styles.input}
-                    onChangeText={setPassword}
+                    placeholder="Password"
+                    placeholderTextColor="#777"
+                    secureTextEntry
+                    autoCapitalize="none"
+                    autoCorrect={false}
                     value={password}
-                    placeholder="Enter your password"
-                    autoCapitalize="none"        // Prevents auto-capitalization
-                    autoCorrect={false}          // Disables auto-correction
-                    textContentType="password" // iOS autofill hint
-                    autoComplete="password"         // Android autofill hint
+                    onChangeText={setPassword}
                 />
             </View>
-            <View style={[styles.verticallySpaced, styles.mt20]}>
-                <Button title="Sign in" disabled={loading} onPress={() => signInWithEmail()} />
-            </View>
-            <View style={styles.verticallySpaced}>
-                <Button title="Sign up" disabled={loading} onPress={() => signUpWithEmail()} />
-            </View>
+
+            <Pressable
+                style={({ pressed }) => [
+                    styles.primaryButton,
+                    pressed && { opacity: 0.85 },
+                ]}
+                disabled={loading}
+                onPress={signInWithEmail}
+            >
+                <Text style={styles.primaryButtonText}>
+                    {loading ? 'Signing in…' : 'Sign in'}
+                </Text>
+            </Pressable>
+
+            <Pressable
+                style={({ pressed }) => [
+                    styles.secondaryButton,
+                    pressed && { opacity: 0.7 },
+                ]}
+                disabled={loading}
+                onPress={signUpWithEmail}
+            >
+                <Text style={styles.secondaryButtonText}>Create account</Text>
+            </Pressable>
         </View>
     )
 }
 
+
 const styles = StyleSheet.create({
     container: {
-        marginTop: 40,
-        padding: 12,
+        flex: 1,
+        backgroundColor: '#000',
+        paddingHorizontal: 24,
+        justifyContent: 'center',
     },
-    verticallySpaced: {
-        paddingTop: 4,
-        paddingBottom: 4,
-        alignSelf: 'stretch',
+
+    title: {
+        fontSize: 28,
+        fontWeight: '600',
+        color: '#fff',
+        marginBottom: 6,
     },
-    mt20: {
-        marginTop: 20,
+
+    subtitle: {
+        fontSize: 16,
+        color: '#aaa',
+        marginBottom: 32,
     },
+
+    field: {
+        marginBottom: 16,
+    },
+
     input: {
-        height: 40,
-        marginVertical: 12,
+        height: 52,
+        backgroundColor: '#111',
+        borderRadius: 12,
+        paddingHorizontal: 16,
+        fontSize: 16,
+        color: '#fff',
         borderWidth: 1,
-        padding: 10,
-        borderColor: 'gray',
-        borderRadius: 5,
-    }
-})
+        borderColor: '#222',
+    },
+
+    primaryButton: {
+        height: 52,
+        borderRadius: 14,
+        backgroundColor: '#fff',
+        justifyContent: 'center',
+        alignItems: 'center',
+        marginTop: 12,
+    },
+
+    primaryButtonText: {
+        color: '#000',
+        fontSize: 16,
+        fontWeight: '600',
+    },
+
+    secondaryButton: {
+        height: 44,
+        justifyContent: 'center',
+        alignItems: 'center',
+        marginTop: 12,
+    },
+
+    secondaryButtonText: {
+        color: '#aaa',
+        fontSize: 15,
+    },
+});
